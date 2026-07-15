@@ -1,4 +1,6 @@
 :root {
+  --font-geist-sans: "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+  --font-geist-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --ink: #17231f;
   --muted: #69736e;
   --paper: #f5f6f1;

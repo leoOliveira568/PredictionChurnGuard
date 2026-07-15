@@ -37,6 +37,21 @@ npm run dev
 
 Acesse `http://localhost:3000`.
 
+## Deploy no Netlify
+
+O dashboard usa Next.js nativo e o adaptador OpenNext que o Netlify configura
+automaticamente. Não instale nem fixe manualmente uma versão do plugin de
+Next.js do Netlify.
+
+1. Envie a pasta `dashboard/` para um repositório Git.
+2. No Netlify, escolha **Add new project → Import an existing project**.
+3. Selecione o repositório. A plataforma lerá `netlify.toml` automaticamente.
+4. Confirme o build. O comando será `npm run build` e a publicação usará
+   `.next`.
+
+Se o dashboard estiver dentro de um repositório maior, informe `dashboard` como
+**Base directory** no Netlify. Não é necessário configurar variáveis secretas.
+
 ## Validação
 
 ```powershell
@@ -45,5 +60,4 @@ npm test
 ```
 
 Uploads de CSV são lidos no próprio navegador. Nenhum dado é persistido ou
-enviado para um backend. O projeto pode ser publicado em uma plataforma
-compatível com a saída do vinext.
+enviado para um backend.
