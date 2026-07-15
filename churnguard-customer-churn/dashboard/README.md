@@ -39,18 +39,18 @@ Acesse `http://localhost:3000`.
 
 ## Deploy no Netlify
 
-O dashboard usa Next.js nativo e o adaptador OpenNext que o Netlify configura
-automaticamente. Não instale nem fixe manualmente uma versão do plugin de
-Next.js do Netlify.
+O dashboard usa exportação estática do Next.js. O build gera a pasta `out/`,
+que contém um `index.html` e páginas independentes para todas as rotas.
 
 1. Envie a pasta `dashboard/` para um repositório Git.
 2. No Netlify, escolha **Add new project → Import an existing project**.
 3. Selecione o repositório. A plataforma lerá `netlify.toml` automaticamente.
 4. Confirme o build. O comando será `npm run build` e a publicação usará
-   `.next`.
+   `out`.
 
-Se o dashboard estiver dentro de um repositório maior, informe `dashboard` como
-**Base directory** no Netlify. Não é necessário configurar variáveis secretas.
+Neste repositório, um segundo `netlify.toml` na raiz já define
+`churnguard-customer-churn/dashboard` como **Base directory**. Não é necessário
+configurar variáveis secretas.
 
 ## Validação
 

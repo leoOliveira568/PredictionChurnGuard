@@ -4,38 +4,34 @@ import test from "node:test";
 
 const dashboardRoot = new URL("../", import.meta.url);
 
-test("gera a saída Next.js esperada pelo adaptador do Netlify", async () => {
-  const buildId = (await readFile(new URL(".next/BUILD_ID", dashboardRoot), "utf8")).trim();
-  assert.ok(buildId.length > 0);
-
-  const manifest = JSON.parse(
-    await readFile(new URL(".next/server/app-paths-manifest.json", dashboardRoot), "utf8"),
-  );
-  const appPaths = Object.keys(manifest);
-  for (const route of [
-    "/page",
-    "/customers/page",
-    "/simulator/page",
-    "/strategy/page",
-    "/model/page",
-    "/experiments/page",
-    "/monitoring/page",
+test("gera páginas HTML estáticas para todas as rotas", async () => {
+  for (const [path, expected] of [
+    ["out/index.html", "Antecipe o churn"],
+    ["out/customers/index.html", "Fila prioritária de retenção"],
+    ["out/simulator/index.html", "Simulador de perfil de risco"],
+    ["out/strategy/index.html", "Simulador de valor e capacidade"],
+    ["out/model/index.html", "Entenda e ajuste o modelo"],
+    ["out/experiments/index.html", "Planejador de experimento A/B"],
+    ["out/monitoring/index.html", "Monitor de drift de dados"],
   ]) {
-    assert.ok(appPaths.includes(route), `Rota ausente do build: ${route}`);
+    const html = await readFile(new URL(path, dashboardRoot), "utf8");
+    assert.match(html, new RegExp(expected), `Conteúdo ausente em ${path}`);
   }
 });
 
-test("mantém uma configuração de deploy explícita para o Netlify", async () => {
+test("mantém configurações coerentes na aplicação e na raiz do repositório", async () => {
   const config = await readFile(new URL("netlify.toml", dashboardRoot), "utf8");
+  const rootConfig = await readFile(new URL("../../netlify.toml", dashboardRoot), "utf8");
   assert.match(config, /command\s*=\s*"npm run build"/);
-  assert.match(config, /publish\s*=\s*"\.next"/);
+  assert.match(config, /publish\s*=\s*"out"/);
   assert.match(config, /NODE_VERSION\s*=\s*"22\.13\.0"/);
-  assert.doesNotMatch(config, /@netlify\/plugin-nextjs/);
+  assert.match(rootConfig, /base\s*=\s*"churnguard-customer-churn\/dashboard"/);
+  assert.match(rootConfig, /publish\s*=\s*"out"/);
 });
 
 test("publica o contrato de dados consumido pelo dashboard", async () => {
   const payload = JSON.parse(
-    await readFile(new URL("public/data/churnguard-dashboard.json", dashboardRoot), "utf8"),
+    await readFile(new URL("out/data/churnguard-dashboard.json", dashboardRoot), "utf8"),
   );
   assert.equal(payload.data_contract.priority_rows, 2021);
   assert.equal(payload.priority_customers.length, payload.data_contract.priority_rows);
