@@ -1,0 +1,37 @@
+{
+  "project": "ChurnGuard — Customer Churn Prediction",
+  "experiment": "randomized_controlled_retention_pilot",
+  "parameters": {
+    "baseline_churn_rate": 0.45245191005147656,
+    "minimum_detectable_reduction": 0.08,
+    "alpha": 0.05,
+    "power": 0.8,
+    "expected_attrition": 0.1,
+    "eligible_customers": 2021
+  },
+  "target_treatment_churn_rate": 0.37245191005147654,
+  "sample_size_per_group": 660,
+  "total_sample_size": 1320,
+  "feasible_with_current_queue": true,
+  "remaining_customers_outside_experiment": 701,
+  "primary_metric": "churn_rate_90_days",
+  "secondary_metrics": [
+    "contact_rate",
+    "offer_acceptance_rate",
+    "incremental_retention",
+    "cost_per_incremental_customer_retained",
+    "incremental_margin"
+  ],
+  "randomization_unit": "customer_id",
+  "stratification": [
+    "risk_segment",
+    "monthly_charge_band"
+  ],
+  "analysis_principle": "intention_to_treat",
+  "guardrails": [
+    "complaint_rate",
+    "opt_out_rate",
+    "discount_cost"
+  ],
+  "interpretation_note": "O cálculo usa aproximação normal para duas proporções independentes. A redução mínima detectável é uma escolha de negócio, não uma previsão."
+}

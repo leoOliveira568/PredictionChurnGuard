@@ -1,0 +1,81 @@
+{
+  "project": "ChurnGuard — Customer Churn Prediction",
+  "model": "Gradient Boosting",
+  "evaluation_scope": "untouched_holdout_reserved_during_training",
+  "holdout_rows": 1409,
+  "holdout_customer_ids_sha256": "1ad8aefb7e34776a78d76765d2465c630a41b3813b1d7d96d0d1b03d049776f6",
+  "explainability": {
+    "method": "permutation_importance",
+    "scoring": "roc_auc",
+    "n_repeats": 12,
+    "top_features": [
+      {
+        "feature": "tenure",
+        "importance_mean": 0.04801252077466916,
+        "importance_std": 0.003325897641954782
+      },
+      {
+        "feature": "contract",
+        "importance_mean": 0.012043280201847981,
+        "importance_std": 0.0025089633737411855
+      },
+      {
+        "feature": "total_charges",
+        "importance_mean": 0.0068632833019022605,
+        "importance_std": 0.002451010738914128
+      },
+      {
+        "feature": "has_long_term_contract",
+        "importance_mean": 0.006771788645190217,
+        "importance_std": 0.0016699936710914175
+      },
+      {
+        "feature": "monthly_charges",
+        "importance_mean": 0.00662453606827008,
+        "importance_std": 0.0031737962153538463
+      },
+      {
+        "feature": "online_security",
+        "importance_mean": 0.0054422098220052355,
+        "importance_std": 0.0013358543535621095
+      },
+      {
+        "feature": "is_month_to_month",
+        "importance_mean": 0.005232310315430533,
+        "importance_std": 0.0014112567003841062
+      },
+      {
+        "feature": "tech_support",
+        "importance_mean": 0.00345268542199495,
+        "importance_std": 0.0015204080769236463
+      },
+      {
+        "feature": "multiple_lines",
+        "importance_mean": 0.0026296640746768887,
+        "importance_std": 0.0012458871262429102
+      },
+      {
+        "feature": "internet_service",
+        "importance_mean": 0.002096088764886724,
+        "importance_std": 0.0022136209785916794
+      }
+    ],
+    "interpretation_note": "A importância representa a queda de ROC-AUC após permutar uma coluna. Variáveis correlacionadas e features derivadas podem dividir importância."
+  },
+  "calibration": {
+    "n_quantile_bins": 10,
+    "brier_score": 0.134650153830046,
+    "log_loss": 0.41428248053423167,
+    "expected_calibration_error": 0.018152545718467635,
+    "maximum_calibration_error": 0.04333153102030041,
+    "average_probability": 0.26608803210854165,
+    "observed_churn_rate": 0.2654364797728886,
+    "interpretation_note": "A calibração foi diagnosticada, mas nenhum calibrador foi escolhido ou ajustado usando o holdout. As probabilidades seguem indicadas para ranking."
+  },
+  "artifacts": {
+    "feature_importance": "reports/feature_importance.csv",
+    "calibration_table": "reports/calibration_table.csv",
+    "feature_importance_figure": "reports/figures/feature_importance.png",
+    "calibration_figure": "reports/figures/calibration_curve.png"
+  }
+}

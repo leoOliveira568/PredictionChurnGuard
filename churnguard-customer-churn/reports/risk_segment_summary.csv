@@ -1,0 +1,4 @@
+risk_segment,customers,active_customers,observed_churns,average_probability,observed_churn_rate,average_tenure,average_monthly_charges,customer_share,active_share
+Baixo risco,3352,3153,199,0.054920,0.059368,45.565931,54.694466,0.475934,0.609393
+Médio risco,1130,860,270,0.222296,0.238938,31.437168,69.126549,0.160443,0.166216
+Alto risco,2561,1161,1400,0.560311,0.546661,15.513081,76.012398,0.363623,0.224391

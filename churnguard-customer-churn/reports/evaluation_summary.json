@@ -1,0 +1,60 @@
+{
+  "project": "ChurnGuard — Customer Churn Prediction",
+  "model": "Gradient Boosting",
+  "holdout_evaluated": true,
+  "holdout_rows": 1409,
+  "holdout_customer_ids_sha256": "1ad8aefb7e34776a78d76765d2465c630a41b3813b1d7d96d0d1b03d049776f6",
+  "threshold_selection": {
+    "source": "out_of_fold_training_predictions",
+    "cv_folds": 5,
+    "objective": "maximize_precision_with_minimum_recall",
+    "target_recall": 0.75,
+    "selected_threshold": 0.30342389475327797,
+    "oof_precision": 0.5506112469437653,
+    "oof_recall": 0.7531772575250836,
+    "oof_f1": 0.6361581920903955
+  },
+  "holdout_metrics": {
+    "default_0_50": {
+      "threshold_name": "default_0_50",
+      "threshold": 0.5,
+      "accuracy": 0.8069552874378992,
+      "precision": 0.67,
+      "recall": 0.5374331550802139,
+      "specificity": 0.9043478260869565,
+      "f1": 0.5964391691394659,
+      "roc_auc": 0.8474372884858818,
+      "average_precision": 0.6643652322476209,
+      "true_negatives": 936,
+      "false_positives": 99,
+      "false_negatives": 173,
+      "true_positives": 201,
+      "customers_flagged": 300,
+      "flagged_rate": 0.21291696238466998
+    },
+    "operational": {
+      "threshold_name": "operational",
+      "threshold": 0.30342389475327797,
+      "accuracy": 0.758694109297374,
+      "precision": 0.532319391634981,
+      "recall": 0.7486631016042781,
+      "specificity": 0.7623188405797101,
+      "f1": 0.6222222222222222,
+      "roc_auc": 0.8474372884858818,
+      "average_precision": 0.6643652322476209,
+      "true_negatives": 789,
+      "false_positives": 246,
+      "false_negatives": 94,
+      "true_positives": 280,
+      "customers_flagged": 526,
+      "flagged_rate": 0.37331440738112137
+    }
+  },
+  "artifacts": {
+    "confusion_matrix_default": "reports/figures/confusion_matrix_default.png",
+    "confusion_matrix_operational": "reports/figures/confusion_matrix_operational.png",
+    "roc_curve": "reports/figures/roc_curve.png",
+    "precision_recall_curve": "reports/figures/precision_recall_curve.png",
+    "threshold_tradeoff": "reports/figures/threshold_tradeoff.png"
+  }
+}

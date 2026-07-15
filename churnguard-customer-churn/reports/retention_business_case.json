@@ -1,0 +1,36 @@
+{
+  "project": "ChurnGuard — Customer Churn Prediction",
+  "scenario_type": "decision_support_not_causal_forecast",
+  "assumptions": {
+    "retention_success_rate": 0.2,
+    "gross_margin_rate": 0.6,
+    "value_horizon_months": 12,
+    "contact_cost": 15.0,
+    "pilot_capacity": 500
+  },
+  "queue_customers": 2021,
+  "pilot_customers": 500,
+  "pilot_high_risk_customers": 500,
+  "pilot_medium_risk_customers": 0,
+  "scenario_contact_cost_total": 7500.0,
+  "scenario_preserved_margin_total": 38409.343726608,
+  "scenario_net_value_total": 30909.343726608,
+  "scenario_roi": 4.1212458302144,
+  "top_customer_ids": [
+    "6734-GMPVK",
+    "9094-AZPHK",
+    "4298-OYIFC",
+    "2754-SDJRD",
+    "5150-ITWWB",
+    "4929-XIHVW",
+    "4132-KALRO",
+    "7145-FEJWU",
+    "4445-ZJNMU",
+    "3292-PBZEJ"
+  ],
+  "artifacts": {
+    "value_priority": "data/processed/churnguard_retention_value_priority.csv",
+    "value_map": "reports/figures/retention_value_map.png"
+  },
+  "interpretation_note": "Os valores dependem integralmente das premissas e de probabilidades não calibradas para uso financeiro. Use a saída para testar cenários e ordenar o piloto; valide uplift real com grupo de controle."
+}

@@ -1,0 +1,40 @@
+{
+  "project": "ChurnGuard — Customer Churn Prediction",
+  "model": "Gradient Boosting",
+  "historical_scoring_method": "out_of_fold_probabilities",
+  "cv_folds": 5,
+  "random_state": 42,
+  "thresholds": {
+    "medium_risk_minimum": 0.15,
+    "high_risk_minimum": 0.30342389475327797
+  },
+  "segments": {
+    "low": "probability < medium_risk_minimum",
+    "medium": "medium_risk_minimum <= probability < high_risk_minimum",
+    "high": "probability >= high_risk_minimum"
+  },
+  "customers_total": 7043,
+  "active_customers": 5174,
+  "active_low_risk": 3153,
+  "active_medium_risk": 860,
+  "active_high_risk": 1161,
+  "retention_priority_customers": 2021,
+  "active_high_risk_monthly_charges_exposure": 87085.9,
+  "production_model": {
+    "path": "models/churnguard_production_model.joblib",
+    "fitted_on": "all_labeled_rows_after_model_and_threshold_lock",
+    "intended_use": "scoring_new_feature_engineered_customers"
+  },
+  "outputs": {
+    "segments": "data/processed/churnguard_risk_segments.csv",
+    "retention_priority": "data/processed/churnguard_retention_priority.csv",
+    "segment_summary": "reports/risk_segment_summary.csv",
+    "figures": {
+      "active_segment_distribution": "reports/figures/risk_segment_distribution.png",
+      "segment_quality": "reports/figures/risk_segment_quality.png",
+      "active_risk_by_contract": "reports/figures/active_risk_by_contract.png",
+      "probability_distribution": "reports/figures/risk_probability_distribution.png"
+    }
+  },
+  "probability_note": "Probabilidades históricas são out-of-fold. A calibração foi diagnosticada no holdout em reports/model_diagnostics.json, sem ajustar um calibrador ou redefinir os limiares com o holdout."
+}

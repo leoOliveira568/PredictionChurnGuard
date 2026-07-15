@@ -1,0 +1,4 @@
+rank,model,cv_accuracy_mean,cv_accuracy_std,cv_precision_mean,cv_precision_std,cv_recall_mean,cv_recall_std,cv_f1_mean,cv_f1_std,cv_roc_auc_mean,cv_roc_auc_std,cv_average_precision_mean,cv_average_precision_std,fit_time_mean_seconds
+1,Gradient Boosting,0.805470,0.014083,0.666579,0.037909,0.535786,0.029290,0.593747,0.028751,0.848839,0.013063,0.668479,0.021396,6.948754
+2,Logistic Regression,0.752399,0.015628,0.521877,0.019659,0.795987,0.039643,0.630323,0.025434,0.847441,0.012208,0.659873,0.014320,0.339546
+3,Random Forest,0.773520,0.012626,0.555444,0.018669,0.734448,0.033744,0.632364,0.022210,0.845639,0.010147,0.658409,0.025290,5.915241
