@@ -45,6 +45,23 @@ class RetentionStrategyTests(unittest.TestCase):
             float(result.iloc[1]["scenario_net_value"]),
         )
 
+    def test_negative_net_value_is_not_selected(self) -> None:
+        queue = pd.DataFrame(
+            {
+                "customer_id": ["A", "B"],
+                "risk_segment": ["Alto risco", "Médio risco"],
+                "churn_probability": [0.80, 0.10],
+                "monthly_charges": [100.0, 20.0],
+                "campaign_tier": ["1 - Imediata", "2 - Prioritária"],
+            }
+        )
+        result = build_value_priority(
+            queue,
+            ScenarioAssumptions(contact_cost=50.0, pilot_capacity=2),
+        )
+        self.assertTrue(bool(result.loc[result["customer_id"].eq("A"), "selected_for_pilot"].iloc[0]))
+        self.assertFalse(bool(result.loc[result["customer_id"].eq("B"), "selected_for_pilot"].iloc[0]))
+
 
 class ExperimentTests(unittest.TestCase):
     def test_sample_size_is_positive_and_reacts_to_mde(self) -> None:

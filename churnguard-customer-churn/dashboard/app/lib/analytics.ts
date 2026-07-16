@@ -37,13 +37,28 @@ export type ScenarioAssumptions = { retentionRate: number; marginRate: number; m
 export type ScenarioCustomer = PriorityCustomer & { riskValue: number; preservedMargin: number; netValue: number; scenarioRank: number };
 
 export function calculateScenario(queue: PriorityCustomer[], assumptions: ScenarioAssumptions) {
+  const values = Object.values(assumptions);
+  if (values.some((value) => !Number.isFinite(value))) throw new Error("As premissas do cenário devem ser numéricas.");
+  if (!(assumptions.retentionRate > 0 && assumptions.retentionRate <= 1)) throw new Error("A taxa de retenção deve estar entre 0 e 1.");
+  if (!(assumptions.marginRate > 0 && assumptions.marginRate <= 1)) throw new Error("A margem deve estar entre 0 e 1.");
+  if (!Number.isInteger(assumptions.months) || assumptions.months < 1) throw new Error("O horizonte deve ser um número inteiro positivo.");
+  if (assumptions.contactCost < 0) throw new Error("O custo de contato não pode ser negativo.");
+  if (!Number.isInteger(assumptions.capacity) || assumptions.capacity < 0) throw new Error("A capacidade deve ser um número inteiro não negativo.");
+
   const ranked: ScenarioCustomer[] = queue.map((customer) => {
+    if (!Number.isFinite(customer.churn_probability) || customer.churn_probability < 0 || customer.churn_probability > 1) {
+      throw new Error(`Probabilidade inválida para o cliente ${customer.customer_id}.`);
+    }
+    if (!Number.isFinite(customer.monthly_charges) || customer.monthly_charges < 0) {
+      throw new Error(`Mensalidade inválida para o cliente ${customer.customer_id}.`);
+    }
     const riskValue = customer.churn_probability * customer.monthly_charges;
     const preservedMargin = riskValue * assumptions.months * assumptions.marginRate * assumptions.retentionRate;
     return { ...customer, riskValue, preservedMargin, netValue: preservedMargin - assumptions.contactCost, scenarioRank: 0 };
   }).sort((a, b) => b.netValue - a.netValue || b.churn_probability - a.churn_probability)
     .map((customer, index) => ({ ...customer, scenarioRank: index + 1 }));
-  const selected = ranked.slice(0, Math.min(assumptions.capacity, ranked.length));
+  const economicallyEligible = ranked.filter((customer) => customer.netValue > 0);
+  const selected = economicallyEligible.slice(0, Math.min(assumptions.capacity, economicallyEligible.length));
   const cost = selected.length * assumptions.contactCost;
   const preserved = selected.reduce((sum, customer) => sum + customer.preservedMargin, 0);
   const net = preserved - cost;
@@ -65,10 +80,19 @@ export function parseCsv(text: string): Record<string, string>[] {
     else if (char === "\n") { row.push(field.replace(/\r$/, "")); rows.push(row); row = []; field = ""; }
     else field += char;
   }
+  if (quoted) throw new Error("O CSV possui uma coluna entre aspas que não foi fechada.");
   if (field || row.length) { row.push(field.replace(/\r$/, "")); rows.push(row); }
   const [headers, ...values] = rows.filter((candidate) => candidate.some((value) => value.trim() !== ""));
   if (!headers) return [];
-  return values.map((valuesRow) => Object.fromEntries(headers.map((header, index) => [header.trim(), valuesRow[index]?.trim() ?? ""])));
+  const normalizedHeaders = headers.map((header) => header.trim());
+  if (normalizedHeaders.some((header) => !header)) throw new Error("O CSV possui nome de coluna vazio.");
+  if (new Set(normalizedHeaders).size !== normalizedHeaders.length) throw new Error("O CSV possui nomes de coluna duplicados.");
+  return values.map((valuesRow, rowIndex) => {
+    if (valuesRow.length !== normalizedHeaders.length) {
+      throw new Error(`Linha ${rowIndex + 2}: esperadas ${normalizedHeaders.length} colunas, recebidas ${valuesRow.length}.`);
+    }
+    return Object.fromEntries(normalizedHeaders.map((header, index) => [header, valuesRow[index].trim()]));
+  });
 }
 
 export function downloadCsv(filename: string, rows: Array<Record<string, unknown>>) {
@@ -77,7 +101,13 @@ export function downloadCsv(filename: string, rows: Array<Record<string, unknown
   const escape = (value: unknown) => `"${String(value ?? "").replaceAll('"', '""')}"`;
   const csv = [headers.map(escape).join(","), ...rows.map((row) => headers.map((header) => escape(row[header])).join(","))].join("\n");
   const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" }));
-  const anchor = document.createElement("a"); anchor.href = url; anchor.download = filename; anchor.click(); URL.revokeObjectURL(url);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 const EPSILON = 1e-6;
@@ -133,7 +163,8 @@ export function inverseNormal(probability: number) {
 
 export function experimentSampleSize(baseline: number, reduction: number, alpha: number, power: number, attrition: number) {
   const treatment = baseline - reduction;
-  if (!(baseline > 0 && baseline < 1 && reduction > 0 && treatment > 0 && attrition < 1)) return null;
+  if (![baseline, reduction, alpha, power, attrition].every(Number.isFinite)) return null;
+  if (!(baseline > 0 && baseline < 1 && reduction > 0 && treatment > 0 && alpha > 0 && alpha < 1 && power > 0 && power < 1 && attrition >= 0 && attrition < 1)) return null;
   const pooled = (baseline + treatment) / 2, zAlpha = inverseNormal(1 - alpha/2), zPower = inverseNormal(power);
   const numerator = Math.pow(zAlpha*Math.sqrt(2*pooled*(1-pooled)) + zPower*Math.sqrt(baseline*(1-baseline)+treatment*(1-treatment)), 2);
   return Math.ceil(numerator / Math.pow(reduction, 2) / (1-attrition));

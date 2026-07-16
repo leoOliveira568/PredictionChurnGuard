@@ -19,6 +19,7 @@ export default function StrategyPage() {
   const contactCost = contactCostOverride ?? defaults?.contact_cost ?? 15;
   const capacity = capacityOverride ?? defaults?.pilot_capacity ?? 500;
   const scenario = useMemo(() => calculateScenario(data?.priority_customers ?? [], { retentionRate, marginRate, months, contactCost, capacity }), [capacity, contactCost, data, marginRate, months, retentionRate]);
+  const hasSelectedCustomers = scenario.selected.length > 0;
   const reset = () => {
     setRetentionOverride(null); setMarginOverride(null); setMonthsOverride(null); setContactCostOverride(null); setCapacityOverride(null);
   };
@@ -42,20 +43,20 @@ export default function StrategyPage() {
                 <label className="range-control"><div><span>Margem bruta</span><strong>{formatPercent(marginRate)}</strong></div><input aria-label="Margem bruta" type="range" min="0.1" max="0.9" step="0.05" value={marginRate} onChange={(event) => setMarginOverride(Number(event.target.value))} /><small>Parcela da cobrança mensal tratada como margem.</small></label>
                 <label className="range-control"><div><span>Horizonte de valor</span><strong>{months} meses</strong></div><input aria-label="Horizonte de valor" type="range" min="1" max="24" step="1" value={months} onChange={(event) => setMonthsOverride(Number(event.target.value))} /></label>
                 <label className="range-control"><div><span>Custo por contato</span><strong>R$ {formatMoney(contactCost)}</strong></div><input aria-label="Custo por contato" type="range" min="0" max="100" step="1" value={contactCost} onChange={(event) => setContactCostOverride(Number(event.target.value))} /></label>
-                <label className="range-control"><div><span>Capacidade do piloto</span><strong>{formatInteger(capacity)}</strong></div><input aria-label="Capacidade do piloto" type="range" min="50" max={data.priority_customers.length} step="25" value={capacity} onChange={(event) => setCapacityOverride(Number(event.target.value))} /><small>Clientes com maior valor líquido esperado entram primeiro.</small></label>
+                <label className="range-control"><div><span>Capacidade do piloto</span><strong>{formatInteger(capacity)}</strong></div><input aria-label="Capacidade do piloto" type="range" min="50" max={data.priority_customers.length} step="25" value={capacity} onChange={(event) => setCapacityOverride(Number(event.target.value))} /><small>É o limite operacional; apenas clientes com valor líquido esperado positivo são selecionados.</small></label>
               </div>
             </article>
 
             <div className="strategy-results">
               <section className="scenario-hero">
-                <p>VALOR LÍQUIDO DO CENÁRIO</p><strong>R$ {formatMoney(scenario.net)}</strong><span className={scenario.net >= 0 ? "positive" : "negative"}>{scenario.net >= 0 ? "Cenário positivo" : "Cenário negativo"}</span>
+                <p>VALOR LÍQUIDO DO CENÁRIO</p><strong>R$ {formatMoney(scenario.net)}</strong><span className={!hasSelectedCustomers ? "neutral" : scenario.net >= 0 ? "positive" : "negative"}>{!hasSelectedCustomers ? "Sem clientes elegíveis" : scenario.net >= 0 ? "Cenário positivo" : "Cenário negativo"}</span>
                 <div><span>ROI estimado</span><b>{scenario.roi === null ? "—" : `${scenario.roi.toFixed(2).replace(".", ",")}x`}</b></div>
               </section>
               <section className="metric-grid two compact">
                 <Kpi label="Custo total" value={`R$ ${formatMoney(scenario.cost)}`} detail={`${formatInteger(scenario.selected.length)} contatos`} />
                 <Kpi label="Margem preservada" value={`R$ ${formatMoney(scenario.preserved)}`} detail={`${months} meses de horizonte`} tone="green" />
-                <Kpi label="Risco médio" value={formatPercent(scenario.selected.reduce((sum, row) => sum + row.churn_probability, 0) / Math.max(1, scenario.selected.length))} detail="Clientes selecionados" tone="coral" />
-                <Kpi label="Ticket médio" value={`R$ ${formatMoney(scenario.selected.reduce((sum, row) => sum + row.monthly_charges, 0) / Math.max(1, scenario.selected.length))}`} detail="Cobrança mensal" />
+                <Kpi label="Risco médio" value={hasSelectedCustomers ? formatPercent(scenario.selected.reduce((sum, row) => sum + row.churn_probability, 0) / scenario.selected.length) : "—"} detail="Clientes selecionados" tone="coral" />
+                <Kpi label="Ticket médio" value={hasSelectedCustomers ? `R$ ${formatMoney(scenario.selected.reduce((sum, row) => sum + row.monthly_charges, 0) / scenario.selected.length)}` : "—"} detail="Cobrança mensal" />
               </section>
             </div>
           </section>

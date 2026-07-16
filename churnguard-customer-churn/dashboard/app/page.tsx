@@ -38,7 +38,7 @@ function ExecutiveContent({ data }: { data: NonNullable<ReturnType<typeof useDas
   const highShare = data.risk.active_high_risk / totalActive;
   const operational = data.evaluation.holdout_metrics.operational;
   const defaultMetrics = data.evaluation.holdout_metrics.default_0_50;
-  const maxImportance = Math.max(...data.feature_importance.map((item) => item.importance_mean));
+  const maxImportance = Math.max(Number.EPSILON, ...data.feature_importance.map((item) => item.importance_mean));
 
   return (
     <>
@@ -65,7 +65,7 @@ function ExecutiveContent({ data }: { data: NonNullable<ReturnType<typeof useDas
         <Kpi label="Clientes ativos" value={formatInteger(totalActive)} detail={`${formatPercent(totalActive / data.project.customers_total)} da base histórica`} />
         <Kpi label="Alto risco ativo" value={formatInteger(data.risk.active_high_risk)} detail={`${formatPercent(highShare)} dos clientes ativos`} tone="coral" />
         <Kpi label="Fila de retenção" value={formatInteger(data.risk.retention_priority_customers)} detail="Clientes de médio e alto risco" tone="dark" />
-        <Kpi label="Exposição mensal" value={formatMoney(data.risk.active_high_risk_monthly_charges_exposure)} detail="Cobranças do grupo de alto risco" tone="green" />
+        <Kpi label="Exposição mensal" value={`R$ ${formatMoney(data.risk.active_high_risk_monthly_charges_exposure)}`} detail="Cobranças do grupo de alto risco" tone="green" />
       </section>
 
       <section className="grid-2">

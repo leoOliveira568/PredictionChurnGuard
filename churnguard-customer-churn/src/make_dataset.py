@@ -130,36 +130,51 @@ def clean_customer_data(raw_dataframe: pd.DataFrame) -> pd.DataFrame:
     ).astype("string")
     dataframe["churn_binary"] = normalized_churn.map(churn_mapping).astype("int8")
 
-    dataframe["total_charges"] = pd.to_numeric(
-        dataframe["total_charges"], errors="coerce"
+    total_charges_was_missing = dataframe["total_charges"].isna()
+    for column in ("tenure", "monthly_charges", "total_charges"):
+        dataframe[column] = pd.to_numeric(dataframe[column], errors="coerce")
+
+    invalid_required_numeric = dataframe[["tenure", "monthly_charges"]].isna()
+    if invalid_required_numeric.any().any():
+        columns = ", ".join(
+            invalid_required_numeric.columns[invalid_required_numeric.any()].tolist()
+        )
+        raise ValueError(f"Valores numéricos ausentes ou inválidos em: {columns}.")
+
+    invalid_total_charges_format = (
+        dataframe["total_charges"].isna() & ~total_charges_was_missing
     )
-    zero_tenure_mask = dataframe["total_charges"].isna() & dataframe["tenure"].eq(0)
+    if invalid_total_charges_format.any():
+        raise ValueError("total_charges contém valores não numéricos.")
+
+    zero_tenure_mask = total_charges_was_missing & dataframe["tenure"].eq(0)
     dataframe.loc[zero_tenure_mask, "total_charges"] = 0.0
-
-    protected_columns = {"customer_id", "churn", "churn_binary"}
-    numeric_columns = dataframe.select_dtypes(include="number").columns
-    for column in numeric_columns:
-        if column in protected_columns or not dataframe[column].isna().any():
-            continue
-        median_value = dataframe[column].median()
-        if pd.isna(median_value):
-            raise ValueError(f"Não foi possível imputar a coluna numérica {column}.")
-        dataframe[column] = dataframe[column].fillna(median_value)
-
-    categorical_columns = dataframe.select_dtypes(
-        include=["object", "string", "category"]
-    ).columns
-    for column in categorical_columns:
-        if column in protected_columns or not dataframe[column].isna().any():
-            continue
-        modes = dataframe[column].mode(dropna=True)
-        fill_value = modes.iloc[0] if not modes.empty else "Unknown"
-        dataframe[column] = dataframe[column].fillna(fill_value)
-
-    remaining_missing = int(dataframe.isna().sum().sum())
-    if remaining_missing:
+    invalid_total_charges = dataframe["total_charges"].isna()
+    if invalid_total_charges.any():
         raise ValueError(
-            f"A base tratada ainda possui {remaining_missing} valores ausentes."
+            "total_charges ausente ou inválido para clientes com tenure maior que zero."
+        )
+
+    invalid_nonnegative = [
+        column
+        for column in ("tenure", "monthly_charges", "total_charges")
+        if dataframe[column].lt(0).any()
+    ]
+    if invalid_nonnegative:
+        raise ValueError(
+            "Valores negativos em colunas que devem ser não negativas: "
+            + ", ".join(invalid_nonnegative)
+        )
+
+    missing_by_column = dataframe.isna().sum()
+    missing_by_column = missing_by_column[missing_by_column.gt(0)]
+    if not missing_by_column.empty:
+        details = ", ".join(
+            f"{column} ({int(count)})"
+            for column, count in missing_by_column.items()
+        )
+        raise ValueError(
+            "Valores ausentes inesperados após o tratamento: " + details
         )
 
     return dataframe

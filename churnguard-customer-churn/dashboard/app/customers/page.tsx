@@ -9,33 +9,52 @@ import type { PriorityCustomer, RiskSegment } from "../lib/types";
 const PAGE_SIZE = 25;
 const risks = ["Todos", "Alto risco", "Médio risco", "Baixo risco"];
 
+function readNumber(row: Record<string, string>, index: number, key: string, fallback = 0): number {
+  const raw = row[key]?.trim();
+  if (!raw) return fallback;
+  const value = Number(raw);
+  if (!Number.isFinite(value)) throw new Error(`Linha ${index + 2}: ${key} deve ser numérico.`);
+  return value;
+}
+
 function toPriorityCustomer(row: Record<string, string>, index: number): PriorityCustomer {
   const customerId = row.customer_id?.trim();
   const probability = Number(row.churn_probability);
-  const risk = row.risk_segment as RiskSegment;
-  if (!customerId || !Number.isFinite(probability) || !["Alto risco", "Médio risco", "Baixo risco"].includes(risk)) {
+  const risk = row.risk_segment?.trim() as RiskSegment;
+  if (!customerId || !Number.isFinite(probability) || probability < 0 || probability > 1 || !["Alto risco", "Médio risco", "Baixo risco"].includes(risk)) {
     throw new Error(`Linha ${index + 2}: customer_id, churn_probability ou risk_segment inválido.`);
   }
-  const number = (key: string) => Number(row[key] || 0);
+  const rank = readNumber(row, index, "retention_priority_rank", index + 1);
+  const tenure = readNumber(row, index, "tenure");
+  const monthlyCharges = readNumber(row, index, "monthly_charges");
+  const totalCharges = readNumber(row, index, "total_charges");
+  const totalServices = readNumber(row, index, "total_services");
+  const indicators = ["is_new_customer", "is_month_to_month", "uses_electronic_check"] as const;
+  const indicatorValues = Object.fromEntries(indicators.map((key) => [key, readNumber(row, index, key)])) as Record<typeof indicators[number], number>;
+  if (!Number.isInteger(rank) || rank < 1) throw new Error(`Linha ${index + 2}: retention_priority_rank deve ser um inteiro positivo.`);
+  if (!Number.isInteger(tenure) || tenure < 0) throw new Error(`Linha ${index + 2}: tenure deve ser um inteiro não negativo.`);
+  if (monthlyCharges < 0 || totalCharges < 0) throw new Error(`Linha ${index + 2}: cobranças não podem ser negativas.`);
+  if (!Number.isInteger(totalServices) || totalServices < 0) throw new Error(`Linha ${index + 2}: total_services deve ser um inteiro não negativo.`);
+  if (Object.values(indicatorValues).some((value) => value !== 0 && value !== 1)) throw new Error(`Linha ${index + 2}: indicadores devem conter apenas 0 ou 1.`);
   return {
-    retention_priority_rank: number("retention_priority_rank") || index + 1,
+    retention_priority_rank: rank,
     customer_id: customerId,
     risk_segment: risk,
     churn_probability: probability,
     campaign_tier: row.campaign_tier || "Fila importada",
     recommended_action: row.recommended_action || "Revisar próxima melhor ação",
     contract: row.contract || "Não informado",
-    tenure: number("tenure"),
-    monthly_charges: number("monthly_charges"),
-    total_charges: number("total_charges"),
+    tenure,
+    monthly_charges: monthlyCharges,
+    total_charges: totalCharges,
     payment_method: row.payment_method || "Não informado",
     internet_service: row.internet_service || "Não informado",
     tech_support: row.tech_support || "Não informado",
     online_security: row.online_security || "Não informado",
-    total_services: number("total_services"),
-    is_new_customer: number("is_new_customer"),
-    is_month_to_month: number("is_month_to_month"),
-    uses_electronic_check: number("uses_electronic_check"),
+    total_services: totalServices,
+    is_new_customer: indicatorValues.is_new_customer,
+    is_month_to_month: indicatorValues.is_month_to_month,
+    uses_electronic_check: indicatorValues.uses_electronic_check,
   };
 }
 
@@ -78,7 +97,10 @@ export default function CustomersPage() {
     try {
       const rows = parseCsv(await file.text());
       if (!rows.length) throw new Error("O CSV não possui registros.");
-      setImported(rows.map(toPriorityCustomer));
+      const customers = rows.map(toPriorityCustomer);
+      const ids = customers.map((customer) => customer.customer_id);
+      if (new Set(ids).size !== ids.length) throw new Error("O CSV possui customer_id duplicado.");
+      setImported(customers);
       setImportError(null); setPage(1);
     } catch (reason) { setImportError(reason instanceof Error ? reason.message : "Falha ao importar CSV."); }
   };
@@ -100,7 +122,7 @@ export default function CustomersPage() {
 
   return (
     <main className="content-page">
-      <PageHeader eyebrow="OPERAÇÃO · CLIENTES EM RISCO" title="Fila prioritária de retenção" description="Pesquise, filtre e exporte a carteira. Também é possível carregar a saída do scoring batch sem enviar dados para um servidor." action={<div className="action-row"><button className="secondary-button" onClick={() => fileInput.current?.click()}>Importar scoring</button><button className="primary-button" onClick={exportRows} disabled={!filtered.length}>Exportar CSV</button><input ref={fileInput} hidden type="file" accept=".csv,text/csv" onChange={(event) => handleImport(event.target.files?.[0])} /></div>} />
+      <PageHeader eyebrow="OPERAÇÃO · CLIENTES EM RISCO" title="Fila prioritária de retenção" description="Pesquise, filtre e exporte a carteira. Também é possível carregar a saída do scoring batch sem enviar dados para um servidor." action={<div className="action-row"><button className="secondary-button" onClick={() => fileInput.current?.click()}>Importar scoring</button><button className="primary-button" onClick={exportRows} disabled={!filtered.length}>Exportar CSV</button><input ref={fileInput} hidden type="file" accept=".csv,text/csv" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; void handleImport(file); }} /></div>} />
       {loading || error || !data ? <LoadingState error={error} /> : (
         <>
           <section className="metric-grid three compact">
@@ -123,7 +145,7 @@ export default function CustomersPage() {
             <div className="data-table-shell">
               <table className="data-table">
                 <thead><tr><th>#</th><th>Cliente</th><th>Risco previsto</th><th>Segmento</th><th>Contrato</th><th>Tenure</th><th>Mensalidade</th><th>Pagamento</th><th>Próxima ação</th></tr></thead>
-                <tbody>{visible.map((customer) => <tr key={`${customer.customer_id}-${customer.retention_priority_rank}`}><td><span className="rank-chip">{customer.retention_priority_rank}</span></td><td><strong>{customer.customer_id}</strong><small>{customer.total_services} serviços</small></td><td><div className="probability-cell"><strong>{formatPercent(customer.churn_probability)}</strong><span><i style={{ width: `${customer.churn_probability * 100}%` }} /></span></div></td><td><span className={`risk-badge ${customer.risk_segment === "Alto risco" ? "high" : customer.risk_segment === "Médio risco" ? "medium" : "low"}`}>{customer.risk_segment}</span></td><td>{customer.contract}</td><td>{customer.tenure} meses</td><td>{formatMoney(customer.monthly_charges)}</td><td>{customer.payment_method}</td><td className="action-cell">{customer.recommended_action}</td></tr>)}</tbody>
+                <tbody>{visible.map((customer) => <tr key={`${customer.customer_id}-${customer.retention_priority_rank}`}><td><span className="rank-chip">{customer.retention_priority_rank}</span></td><td><strong>{customer.customer_id}</strong><small>{customer.total_services} serviços</small></td><td><div className="probability-cell"><strong>{formatPercent(customer.churn_probability)}</strong><span><i style={{ width: `${customer.churn_probability * 100}%` }} /></span></div></td><td><span className={`risk-badge ${customer.risk_segment === "Alto risco" ? "high" : customer.risk_segment === "Médio risco" ? "medium" : "low"}`}>{customer.risk_segment}</span></td><td>{customer.contract}</td><td>{customer.tenure} meses</td><td>R$ {formatMoney(customer.monthly_charges)}</td><td>{customer.payment_method}</td><td className="action-cell">{customer.recommended_action}</td></tr>)}</tbody>
               </table>
               {!visible.length && <div className="empty-state">Nenhum cliente corresponde aos filtros atuais.</div>}
             </div>

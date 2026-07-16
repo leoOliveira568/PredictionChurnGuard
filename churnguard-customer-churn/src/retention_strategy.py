@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -46,16 +47,23 @@ class ScenarioAssumptions:
     pilot_capacity: int = 500
 
     def validate(self) -> None:
+        numeric_values = (
+            self.retention_success_rate,
+            self.gross_margin_rate,
+            self.contact_cost,
+        )
+        if not all(math.isfinite(value) for value in numeric_values):
+            raise ValueError("As premissas numéricas devem ser finitas.")
         if not 0 < self.retention_success_rate <= 1:
             raise ValueError("retention_success_rate deve estar entre 0 e 1.")
         if not 0 < self.gross_margin_rate <= 1:
             raise ValueError("gross_margin_rate deve estar entre 0 e 1.")
-        if self.value_horizon_months < 1:
-            raise ValueError("value_horizon_months deve ser positivo.")
+        if not isinstance(self.value_horizon_months, int) or self.value_horizon_months < 1:
+            raise ValueError("value_horizon_months deve ser um inteiro positivo.")
         if self.contact_cost < 0:
             raise ValueError("contact_cost não pode ser negativo.")
-        if self.pilot_capacity < 1:
-            raise ValueError("pilot_capacity deve ser positivo.")
+        if not isinstance(self.pilot_capacity, int) or self.pilot_capacity < 1:
+            raise ValueError("pilot_capacity deve ser um inteiro positivo.")
 
 
 def _resolve_path(path: Path) -> Path:
@@ -83,6 +91,11 @@ def load_priority_queue(input_path: Path) -> pd.DataFrame:
         raise ValueError(f"Colunas obrigatórias ausentes: {', '.join(sorted(missing))}")
     if dataframe.empty:
         raise ValueError("A fila de retenção está vazia.")
+    empty_customer_id = (
+        dataframe["customer_id"].astype("string").str.strip().eq("").any()
+    )
+    if dataframe["customer_id"].isna().any() or empty_customer_id:
+        raise ValueError("customer_id não pode ser vazio na fila de retenção.")
     if dataframe["customer_id"].duplicated().any():
         raise ValueError("customer_id deve ser único na fila de retenção.")
     if not dataframe["churn_probability"].between(0, 1).all():
@@ -130,10 +143,17 @@ def build_value_priority(
     )
     result.insert(0, "value_priority_rank", range(1, len(result) + 1))
     capacity = min(assumptions.pilot_capacity, len(result))
-    result["selected_for_pilot"] = result["value_priority_rank"].le(capacity)
-    result["value_action"] = result["selected_for_pilot"].map(
-        {True: "Incluir no piloto", False: "Fila de espera"}
+    result["selected_for_pilot"] = (
+        result["value_priority_rank"].le(capacity)
+        & result["scenario_net_value"].gt(0)
     )
+    result["value_action"] = "Fila de espera"
+    result.loc[
+        result["scenario_net_value"].le(0), "value_action"
+    ] = "Não incluir: valor não positivo"
+    result.loc[
+        result["selected_for_pilot"], "value_action"
+    ] = "Incluir no piloto"
     return result
 
 

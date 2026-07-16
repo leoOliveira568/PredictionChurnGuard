@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { validateDashboardData } from "../lib/dataContract";
 import type { DashboardData } from "../lib/types";
 
 type DashboardContextValue = {
@@ -23,11 +24,12 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
     fetch("/data/churnguard-dashboard.json")
       .then((response) => {
         if (!response.ok) throw new Error(`Falha ao carregar dados (${response.status})`);
-        return response.json() as Promise<DashboardData>;
+        return response.json() as Promise<unknown>;
       })
       .then((payload) => {
-        cachedData = payload;
-        if (active) setData(payload);
+        const validated = validateDashboardData(payload);
+        cachedData = validated;
+        if (active) setData(validated);
       })
       .catch((reason: unknown) => {
         if (active) setError(reason instanceof Error ? reason.message : "Falha desconhecida");

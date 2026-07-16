@@ -95,7 +95,7 @@ de operação, estratégia, experimentação e monitoramento.
 - scikit-learn
 - Jupyter Notebook
 - joblib, openpyxl e python-dotenv
-- React, TypeScript, CSS responsivo e vinext
+- Next.js, React, TypeScript e CSS responsivo
 - Node.js 22.13 ou superior para executar o dashboard
 
 ## Status do projeto
@@ -156,6 +156,13 @@ Depois, acesse `http://localhost:3000`. O dashboard oferece:
 
 O dashboard é independente de backend e pode ser publicado na plataforma web
 escolhida para o portfólio.
+
+### Publicação no Netlify
+
+O dashboard está configurado como exportação estática do Next.js. O build gera
+`dashboard/out/`, com um `index.html` e todas as rotas prontas para publicação.
+O `netlify.toml` na raiz do repositório já direciona o Netlify para
+`churnguard-customer-churn/dashboard`, sem configuração manual de diretórios.
 
 Os pipelines de dados criam:
 

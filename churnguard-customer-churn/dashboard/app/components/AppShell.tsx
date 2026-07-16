@@ -18,8 +18,14 @@ const titles: Record<string, string> = Object.fromEntries(
   navigation.map((item) => [item.href, item.label]),
 );
 
+function normalizePathname(pathname: string): string {
+  const withoutTrailingSlash = pathname.replace(/\/+$/, "");
+  return withoutTrailingSlash || "/";
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const currentPath = normalizePathname(pathname);
   const { data, loading } = useDashboardData();
 
   return (
@@ -31,9 +37,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Link>
         <nav className="side-nav" aria-label="Navegação principal">
           {navigation.map((item) => {
-            const active = pathname === item.href;
+            const active = currentPath === item.href;
             return (
-              <Link className={active ? "active" : ""} href={item.href} key={item.href}>
+              <Link
+                aria-current={active ? "page" : undefined}
+                className={active ? "active" : ""}
+                href={item.href}
+                key={item.href}
+              >
                 <span>{item.index}</span>{item.label}
               </Link>
             );
@@ -46,7 +57,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
       <div className="app-main">
         <header className="app-topbar">
-          <div><span>CHURNGUARD /</span><strong>{titles[pathname] ?? "Analytics"}</strong></div>
+          <div><span>CHURNGUARD /</span><strong>{titles[currentPath] ?? "Analytics"}</strong></div>
           <div className="topbar-meta"><span className={loading ? "pulse" : ""} />{data?.project.model ?? "Carregando modelo"} · OOF</div>
         </header>
         {children}

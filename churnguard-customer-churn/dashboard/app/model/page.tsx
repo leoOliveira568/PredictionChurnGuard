@@ -17,7 +17,10 @@ export default function ModelPage() {
   const [threshold, setThreshold] = useState<number | null>(null);
   const activeThreshold = threshold ?? defaultThreshold;
   const metrics = useMemo(() => thresholdMetrics(data?.holdout_predictions ?? [], activeThreshold), [activeThreshold, data]);
-  const maxImportance = Math.max(...(data?.feature_importance.map((item) => item.importance_mean) ?? [1]));
+  const maxImportance = Math.max(
+    Number.EPSILON,
+    ...(data?.feature_importance.map((item) => item.importance_mean) ?? []),
+  );
 
   return (
     <main className="content-page">
@@ -45,7 +48,7 @@ export default function ModelPage() {
 
             <article className="panel">
               <div className="panel-head"><div><p className="section-kicker">CALIBRAÇÃO</p><h2>Previsto × observado</h2></div><span>Brier {data.diagnostics.calibration.brier_score.toFixed(4).replace(".", ",")}</span></div>
-              <div className="calibration-chart"><div className="perfect-line" />{data.calibration.map((bin) => <div className="calibration-point" key={bin.bin} title={`Previsto ${formatPercent(bin.average_probability)} · observado ${formatPercent(bin.observed_churn_rate)}`} style={{ left: `${bin.average_probability * 100}%`, bottom: `${bin.observed_churn_rate * 100}%` }}><span /></div>)}<div className="chart-y-label">Churn observado</div><div className="chart-x-label">Probabilidade média</div></div>
+              <div className="calibration-chart"><svg aria-hidden="true" className="perfect-line" preserveAspectRatio="none" viewBox="0 0 100 100"><line vectorEffect="non-scaling-stroke" x1="0" x2="100" y1="100" y2="0" /></svg>{data.calibration.map((bin) => <div className="calibration-point" key={bin.bin} title={`Previsto ${formatPercent(bin.average_probability)} · observado ${formatPercent(bin.observed_churn_rate)}`} style={{ left: `${bin.average_probability * 100}%`, bottom: `${bin.observed_churn_rate * 100}%` }}><span /></div>)}<div className="chart-y-label">Churn observado</div><div className="chart-x-label">Probabilidade média</div></div>
               <div className="chart-legend"><span><i className="point-key" />Decis de probabilidade</span><span><i className="line-key" />Calibração perfeita</span></div>
               <p className="panel-foot">ECE de {formatPercent(data.diagnostics.calibration.expected_calibration_error, 2)} no holdout. Quanto mais perto da diagonal, melhor.</p>
             </article>

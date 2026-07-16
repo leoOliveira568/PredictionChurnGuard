@@ -78,7 +78,7 @@ export default function SimulatorPage() {
               <section className="metric-grid three compact">
                 <Kpi label="Churn observado" value={stats.count ? formatPercent(stats.observedRate) : "—"} detail="Taxa histórica da coorte" tone="coral" />
                 <Kpi label="Alto risco" value={stats.count ? formatPercent(stats.highRiskRate) : "—"} detail="Participação prevista" />
-                <Kpi label="Mensalidade média" value={stats.count ? formatMoney(stats.averageCharge) : "—"} detail="Ticket da coorte" tone="green" />
+                <Kpi label="Mensalidade média" value={stats.count ? `R$ ${formatMoney(stats.averageCharge)}` : "—"} detail="Ticket da coorte" tone="green" />
               </section>
             </div>
           </section>
